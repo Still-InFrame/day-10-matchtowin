@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import GameScene from './GameScene';
 import Hud from './Hud';
 import Screens from './Screens';
@@ -10,6 +10,10 @@ import { audio } from '@/lib/game/audio';
 export default function Game() {
   const runId = useGameStore((s) => s.runId);
   const turn = useGameStore((s) => s.turn);
+  // Captured synchronously at first render — effects below rewrite the URL.
+  const [wantShot] = useState(
+    () => typeof location !== 'undefined' && new URLSearchParams(location.search).has('shot'),
+  );
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
@@ -70,6 +74,22 @@ export default function Game() {
       import('@/lib/game/rooms').then((m) => {
         w.__rooms = m.ALL_ROOMS;
       });
+      // ?shot stages a photogenic frame (Study with two live sigil reveals) so the
+      // README screenshot can be captured by a dumb `playwright screenshot` CLI call.
+      // Checked via the captured-at-render value because the runId effect above
+      // rewrites the query string before this effect runs.
+      if (wantShot) {
+        useGameStore.getState().enterManor();
+        useGameStore.setState({
+          phase: 'playing',
+          roomIndex: 0,
+          timeLeftMs: 131_000,
+          reveals: [
+            { objectId: 'oil-painting', sigil: 'moth', until: Number.MAX_SAFE_INTEGER },
+            { objectId: 'umbrella-stand', sigil: 'raven', until: Number.MAX_SAFE_INTEGER },
+          ],
+        });
+      }
     }
   }, []);
 
