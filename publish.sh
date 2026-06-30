@@ -43,7 +43,9 @@ fi
 # NOTE: the service-role keyword below is quote-split so this script can't match
 # its own pattern (the scan reads staged publish.sh too — learned on Day 10).
 PATTERNS='sb_secret_[A-Za-z0-9]{16,}|sb_publishable_[A-Za-z0-9]{16,}|GOCSPX-[A-Za-z0-9_-]{10,}|eyJ[A-Za-z0-9_-]{18,}\.[A-Za-z0-9_-]{18,}|-----BEGIN [A-Z ]*PRIVATE KEY-----|AKIA[0-9A-Z]{16}|[a-z0-9]{20}\.supabase\.co|SERVICE''_ROLE|sk-[A-Za-z0-9_-]{24,}|sk_live_[A-Za-z0-9]{16,}'
-HITS="$(git grep --cached -nIE "$PATTERNS" 2>/dev/null || true)"
+# Exclude the scanner scripts themselves — they contain the pattern definitions
+# (e.g. the literal "SERVICE_ROLE"), which would otherwise self-flag.
+HITS="$(git grep --cached -nIE "$PATTERNS" -- ':!publish.sh' ':!backup.sh' 2>/dev/null || true)"
 if [ -n "$HITS" ]; then
   echo "  [x] native scan flagged:"; echo "$HITS" | sed 's/^/      /'; FAIL=1
 fi
